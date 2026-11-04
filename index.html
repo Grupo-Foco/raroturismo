@@ -1108,6 +1108,30 @@ const parseDate = s => {
   const d = new Date(s + (String(s).length <= 10 ? "T00:00:00" : ""));
   return isNaN(d) ? null : d;
 };
+// Corrige o ano de datas extraídas pela IA: documentos de viagem muitas vezes
+// não trazem o ano e a IA "chuta" um ano passado. Como viagem é sempre futura,
+// empurra para a próxima ocorrência (mês/dia preservados) >= hoje.
+const fixYear = s => {
+  const d = parseDate(s);
+  if (!d) return s;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (d >= today) return s;
+  const mo = d.getMonth(),
+    da = d.getDate();
+  let y = d.getFullYear();
+  while (new Date(y, mo, da) < today) y++;
+  return `${y}-${String(mo + 1).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+};
+const fixPDates = p => {
+  if (!p) return p;
+  if (Array.isArray(p.trechos)) p.trechos.forEach(t => {
+    if (t && t.data) t.data = fixYear(t.data);
+  });
+  if (p.checkin) p.checkin = fixYear(p.checkin);
+  if (p.checkout) p.checkout = fixYear(p.checkout);
+  return p;
+};
 const fmtDate = s => {
   const d = parseDate(s);
   return d ? d.toLocaleDateString("pt-BR") : "—";
@@ -3517,7 +3541,7 @@ function Emissao({
     setBusy(true);
     setErr("");
     try {
-      const p = await extractAI(files);
+      const p = fixPDates(await extractAI(files));
       const trechos = (p.trechos || []).map(t => ({
         origem: t.origem || "",
         destino: t.destino || "",
@@ -6304,7 +6328,7 @@ function Orcamento({
     setBusy(true);
     setErr("");
     try {
-      const p = await extractAI(files, "orcamento");
+      const p = fixPDates(await extractAI(files, "orcamento"));
       const trechos = (p.trechos || []).map(t => ({
         origem: t.origem || "",
         destino: t.destino || "",
