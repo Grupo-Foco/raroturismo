@@ -4613,12 +4613,20 @@ function Viagens({
   onEdit
 }) {
   const [fMes, setFMes] = useState("todos");
+  const [q, setQ] = useState("");
   const [prev, setPrev] = useState(null);
   if (!trips.length) return /*#__PURE__*/React.createElement(Empty, {
     t: "Nenhuma viagem emitida ainda. Comece pela aba Emiss\xE3o."
   });
   const meses = [...new Set(trips.map(t => monthKey(viagemDate(t))))].filter(m => m && m !== "—").sort().reverse();
-  const filtered = fMes === "todos" ? trips : trips.filter(t => monthKey(viagemDate(t)) === fMes);
+  const norm = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const qn = norm(q.trim());
+  const filtered = trips.filter(t => {
+    if (fMes !== "todos" && monthKey(viagemDate(t)) !== fMes) return false;
+    if (!qn) return true;
+    const hay = [].concat(t.passageiros || [], (t.trechos || []).map(x => (x.origem || "") + " " + (x.destino || "")), getHoteis(t).map(h => h.nome || "")).join(" ");
+    return norm(hay).includes(qn);
+  });
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "card",
     style: {
@@ -4646,7 +4654,16 @@ function Viagens({
   }, "Todos os meses"), meses.map(m => /*#__PURE__*/React.createElement("option", {
     key: m,
     value: m
-  }, monthLabel(m)))), /*#__PURE__*/React.createElement("span", {
+  }, monthLabel(m)))), /*#__PURE__*/React.createElement("input", {
+    className: "in",
+    value: q,
+    onChange: e => setQ(e.target.value),
+    placeholder: "🔍 Buscar por nome do passageiro…",
+    style: {
+      flex: 1,
+      minWidth: 180
+    }
+  }), /*#__PURE__*/React.createElement("span", {
     className: "mut",
     style: {
       fontSize: 12
@@ -4870,7 +4887,14 @@ function Agenda({
       style: {
         fontSize: 12
       }
-    }, t.tipo === "hotel" ? "Check-in" : "Embarque", ": ", /*#__PURE__*/React.createElement("b", null, fmtDate(viagemDate(t))), " \xB7 Lembrete: ", rem.toLocaleDateString("pt-BR"))), waLink(t) && /*#__PURE__*/React.createElement("a", {
+    }, t.tipo === "hotel" ? "Check-in" : "Embarque", ": ", /*#__PURE__*/React.createElement("b", null, fmtDate(viagemDate(t))), " \xB7 Lembrete: ", rem.toLocaleDateString("pt-BR"))), /*#__PURE__*/React.createElement("button", {
+      className: "ghost",
+      onClick: () => printVoucher(t),
+      title: "Abrir o voucher da viagem (PDF)",
+      style: {
+        whiteSpace: "nowrap"
+      }
+    }, "📄 Voucher"), waLink(t) && /*#__PURE__*/React.createElement("a", {
       href: waLink(t),
       target: "_blank",
       rel: "noopener",
