@@ -4771,6 +4771,7 @@ function Agenda({
     };
   }).filter(Boolean).sort((a, b) => a.vd - b.vd);
   const [sel, setSel] = useState(null);
+  const [prev, setPrev] = useState(null);
   if (!items.length) return /*#__PURE__*/React.createElement(Empty, {
     t: "Sem viagens agendadas. O lembrete \xE9 criado 3 dias antes do embarque/check-in."
   });
@@ -4889,6 +4890,13 @@ function Agenda({
       }
     }, t.tipo === "hotel" ? "Check-in" : "Embarque", ": ", /*#__PURE__*/React.createElement("b", null, fmtDate(viagemDate(t))), " \xB7 Lembrete: ", rem.toLocaleDateString("pt-BR"))), /*#__PURE__*/React.createElement("button", {
       className: "ghost",
+      onClick: () => setPrev(t),
+      title: "Ver voucher (localizador, destino, passageiros)",
+      style: {
+        whiteSpace: "nowrap"
+      }
+    }, "👁️"), /*#__PURE__*/React.createElement("button", {
+      className: "ghost",
       onClick: () => printVoucher(t),
       title: "Abrir o voucher da viagem (PDF)",
       style: {
@@ -4930,7 +4938,12 @@ function Agenda({
         fontSize: 12
       }
     }, "conclu\xEDda"))));
-  }));
+  }), /*#__PURE__*/React.createElement(DocModal, {
+    open: !!prev,
+    onClose: () => setPrev(null)
+  }, prev && /*#__PURE__*/React.createElement(Voucher, {
+    t: prev
+  })));
 }
 function Relatorios({
   trips,
