@@ -2433,7 +2433,8 @@ function App() {
   })), /*#__PURE__*/React.createElement("div", {
     style: show("agenda")
   }, /*#__PURE__*/React.createElement(Agenda, {
-    trips: trips
+    trips: trips,
+    onUpdate: handleUpdateTripFull
   })), /*#__PURE__*/React.createElement("div", {
     style: show("relatorios")
   }, /*#__PURE__*/React.createElement(Relatorios, {
@@ -4754,7 +4755,8 @@ function Viagens({
   })));
 }
 function Agenda({
-  trips
+  trips,
+  onUpdate
 }) {
   const t0 = new Date();
   t0.setHours(0, 0, 0, 0);
@@ -4902,7 +4904,63 @@ function Agenda({
       style: {
         whiteSpace: "nowrap"
       }
-    }, "📄 Voucher"), waLink(t) && /*#__PURE__*/React.createElement("a", {
+    }, "📄 Voucher"), t.extras && t.extras.atuacao && t.extras.atuacao.feito ? /*#__PURE__*/React.createElement("span", {
+      className: "chip",
+      title: "Check-in/atua\xE7\xE3o j\xE1 feito — clique para desfazer",
+      onClick: () => onUpdate(t.id, {
+        ...t,
+        extras: {
+          ...(t.extras || {}),
+          atuacao: {
+            feito: false
+          }
+        }
+      }),
+      style: {
+        background: "#1A3A2A",
+        color: "#E4D29A",
+        fontWeight: 700,
+        whiteSpace: "nowrap",
+        cursor: "pointer"
+      }
+    }, "✓ Atuada" + (t.extras.atuacao.por ? " por " + t.extras.atuacao.por : "") + (t.extras.atuacao.em ? " \xB7 " + new Date(t.extras.atuacao.em).toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    }) : "")) : /*#__PURE__*/React.createElement("button", {
+      className: "ghost",
+      title: "Marcar que voc\xEA j\xE1 atuou nesta viagem (check-in feito)",
+      onClick: () => {
+        let por = "";
+        try {
+          por = localStorage.getItem("raro_operador") || "";
+        } catch (e) {}
+        if (!por) {
+          por = (window.prompt("Seu nome/apelido (aparece como quem atuou):", "") || "").trim();
+          if (por) try {
+            localStorage.setItem("raro_operador", por);
+          } catch (e) {}
+        }
+        onUpdate(t.id, {
+          ...t,
+          extras: {
+            ...(t.extras || {}),
+            atuacao: {
+              feito: true,
+              por: por,
+              em: new Date().toISOString()
+            }
+          }
+        });
+      },
+      style: {
+        whiteSpace: "nowrap",
+        borderColor: GREEN,
+        color: GREEN,
+        fontWeight: 700
+      }
+    }, "✓ Atuar"), waLink(t) && /*#__PURE__*/React.createElement("a", {
       href: waLink(t),
       target: "_blank",
       rel: "noopener",
