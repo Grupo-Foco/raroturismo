@@ -4771,7 +4771,12 @@ function Agenda({
       dias: Math.round((rem - t0) / 86400000),
       mk: monthKey(viagemDate(t))
     };
-  }).filter(Boolean).sort((a, b) => a.vd - b.vd);
+  }).filter(Boolean).sort((a, b) => {
+    const aa = a.t.extras && a.t.extras.atuacao && a.t.extras.atuacao.feito ? 1 : 0;
+    const bb = b.t.extras && b.t.extras.atuacao && b.t.extras.atuacao.feito ? 1 : 0;
+    if (aa !== bb) return aa - bb;
+    return a.vd - b.vd;
+  });
   const [sel, setSel] = useState(null);
   const [prev, setPrev] = useState(null);
   if (!items.length) return /*#__PURE__*/React.createElement(Empty, {
